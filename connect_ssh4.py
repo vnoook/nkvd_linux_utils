@@ -58,27 +58,34 @@ def get_folders_from_host(host_name) -> tuple:
         client.close()
 
 
+def get_thunderbirds_files(users: list) -> list:
+    thunderbirds_files = []
+    return thunderbirds_files
+
+
 def main():
     comp_list = linux_utils.read_file_csv(file_csv)
     users_dict = read_users_csv(users_csv)
-    # comp_dict = {}
+    comp_dict = {}
 
-    print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
     # Запуск опроса в несколько потоков для скорости
+    # print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
         results = executor.map(get_folders_from_host, comp_list)
-    print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
+    # print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
+    # print()
 
     for host, output in results:
-        # print(host + "," + str(output))
+        # print(",".join((host, linux_utils.get_host_ip(host), str(output))))
         if isinstance(output, list):
-            for folder in output:
-                user_name = folder
-                if user_name in users_dict.keys():
-                    user_pass = users_dict[user_name]
-                else:
-                    pass
-                    # print("\033[1;31m" + f"{user_name} отсутствует в списке юзеров" + "\033[0m")
+            # print(",".join((host, linux_utils.get_host_ip(host), str(output))))
+            comp_dict[host] = get_thunderbirds_files(output)
+
+    for k,v in comp_dict.items():
+        print(",".join((k, linux_utils.get_host_ip(k), str(v))))
+    #     print(",".join((host, linux_utils.get_host_ip(host))))
+    #     for user in v:
+    #         print("      " + lu_conf.users_dir + "/" + user + lu_conf.thunderbird_dir + lu_conf.thunderbird_file)
 
 
 if __name__ == "__main__":
