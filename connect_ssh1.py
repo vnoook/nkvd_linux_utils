@@ -34,17 +34,17 @@ def updater(comp: str) -> bool:
             # print(comp + ',' + lus.get_host_ip(comp) + ',' + lus.del_simbols(rez.stdout) + '\n', end='')
 
             # проверка наличия службы DM
-            rez = conn.sudo("systemctl list-unit-files DM.service --no-legend | grep -q DM.service && systemctl is-active DM.service", warn=True, hide=True)
-            print(comp + ',' + lus.get_host_ip(comp) + ',' + lus.del_simbols(rez.stdout) + '\n', end='')
+            # rez = conn.sudo("systemctl list-unit-files DM.service --no-legend | grep -q DM.service && systemctl is-active DM.service", warn=True, hide=True)
+            # print(comp + ',' + lus.get_host_ip(comp) + ',' + lus.del_simbols(rez.stdout) + '\n', end='')
 
             # запуск обновления политик
-            # conn.sudo('puppet agent -t', warn=True, hide=True)
+            conn.sudo('puppet agent -t', warn=True, hide=True)
 
             # запуск массового обновления
-            # conn.sudo('apt-get update', hide=True)
-            # conn.sudo('apt-get dist-upgrade -y', hide=True)
-            # conn.sudo('update-kernel -y', hide=True)
-            # conn.sudo('remove-old-kernels -y', hide=True)
+            conn.sudo('apt-get update', hide=True)
+            conn.sudo('apt-get dist-upgrade -y', hide=True)
+            conn.sudo('update-kernel -y', hide=True)
+            conn.sudo('remove-old-kernels -y', hide=True)
         except Exception as _err:
             # print(f'--- на компьютере {comp} ошибка {_err} ---')
             print(f'{comp}, ошибка {_err},')
