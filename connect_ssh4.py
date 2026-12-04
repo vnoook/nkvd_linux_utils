@@ -58,8 +58,12 @@ def get_folders_from_host(host_name) -> tuple:
         client.close()
 
 
-def get_thunderbirds_files(users: list) -> list:
+def get_thunderbirds_files(users:list) -> list:
     thunderbirds_files = []
+    for user in users:
+        # if user in users_dict.keys():
+        thunderbird_file_path = "".join((lu_conf.users_dir,"/",user,lu_conf.thunderbird_dir,lu_conf.thunderbird_file))
+        thunderbirds_files.append(thunderbird_file_path)
     return thunderbirds_files
 
 
@@ -82,10 +86,8 @@ def main():
             comp_dict[host] = get_thunderbirds_files(output)
 
     for k,v in comp_dict.items():
-        print(",".join((k, linux_utils.get_host_ip(k), str(v))))
-    #     print(",".join((host, linux_utils.get_host_ip(host))))
-    #     for user in v:
-    #         print("      " + lu_conf.users_dir + "/" + user + lu_conf.thunderbird_dir + lu_conf.thunderbird_file)
+        print(k,v)
+        # print(",".join((k, linux_utils.get_host_ip(k), str(v))))
 
 
 if __name__ == "__main__":
