@@ -136,21 +136,18 @@ def dir_exists(host_name: str, dir_path: str) -> int:
 
 
 # поиск всех файлов "prefs.js" на компьютере
-def search_all_thunderbird_prefs(host_name: str) -> list:
-    conn = fabric.Connection(host=host_name, user=lu_conf.user,
-                             connect_kwargs={"password": lu_conf.secret}, config=config)
+def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
     try:
+        conn = fabric.Connection(host=host_name, user=lu_conf.user,
+                                 connect_kwargs={"password": lu_conf.secret}, config=config)
         # command = 'find /home -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
         command = f'find {lu_conf.users_dir} -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
-        rez = conn.sudo(command, hide=True)
-
-        if rez.stderr:
-            return host_name, []
+        rez = conn.sudo(command, warn=True, hide=True)
 
         # преобразую вывод в список путей
         files = rez.stdout.strip().splitlines()
 
-        return host_name, files if files else ""
+        return host_name, files
 
     except Exception:
         return host_name, []
@@ -175,10 +172,9 @@ def main():
         results = executor.map(search_all_thunderbird_prefs, comp_list)
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
-    print(results)
     print(list(results))
-    # for host, output in results:
-    #     print(host, output)
+    for host, output in results:
+        print(host, output)
     #     if isinstance(output, list):
     #         for user in output:
     #             if user in users_dict.keys():
