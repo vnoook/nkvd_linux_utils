@@ -135,6 +135,29 @@ def dir_exists(host_name: str, dir_path: str) -> int:
     return is_dir_exists
 
 
+# поиск всех файлов "prefs.js" на компьютере
+def search_all_thunderbird_prefs(host_name):
+    conn = fabric.Connection(host=host_name, user=lu_conf.user,
+                             connect_kwargs={"password": lu_conf.secret}, config=config)
+    try:
+        command = f'find / -type f -name "prefs.js" 2>/dev/null'
+        rez = conn.sudo(command, hide=True)
+
+        # преобразование вывода в список путей
+        files = rez.stdout.strip().splitlines()
+        # print(f'{files = }')
+
+
+        # Фильтруем пустые строки, если папок нет
+        files = [f for f in files if f]
+        return host_name, files if files else ""
+
+    except Exception:
+        return host_name, ""
+    finally:
+        conn.close()
+
+
 def main():
     # TODO
     # thunderbird должен быть закрыт "pgrep thunderbird"
@@ -148,9 +171,27 @@ def main():
     print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
         # получение списка всех компов
-        results = executor.map(get_folders_from_host, comp_list)
+        # results = executor.map(get_folders_from_host, comp_list)
+        results = executor.map(search_all_thunderbird_prefs, comp_list)
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
+    print(results)
+    print(list(results))
+    # for host, output in results:
+    #     print(host, output)
+    #     if isinstance(output, list):
+    #         for user in output:
+    #             if user in users_dict.keys():
+    #                 if comp_dict.get(host) is None:
+    #                     comp_dict[host] = [get_thunderbird_file_path(user)]
+    #                 else:
+    #                     comp_dict[host].append(get_thunderbird_file_path(user))
+
+
+if __name__ == "__main__":
+    main()
+
+    # ***************************************************************************************************************
     # # создание словаря с активными компами и существующими пользователями
     # for host, output in results:
     #     if isinstance(output, list):
@@ -172,28 +213,24 @@ def main():
     #         else:
     #             print("   ", file_exists(k, path), "   ", path)
 
-# *******************************
-
-    # создание словаря с активными компами и существующими пользователями
-    for host, output in results:
-        if isinstance(output, list):
-            for user in output:
-                if user in users_dict.keys():
-                    if comp_dict.get(host) is None:
-                        comp_dict[host] = [get_thunderbird_dir_path(user)]
-                    else:
-                        comp_dict[host].append(get_thunderbird_dir_path(user))
-
-    # вывод найденого
-    for k, v in comp_dict.items():
-        print("-"*75)
-        print(k + "," + lus.get_host_ip(k))
-        for path in v:
-            if dir_exists(k, path):
-                print("   ", "\033[1;31m" + f"{dir_exists(k, path)}" + "\033[0m", "   ", path)
-            else:
-                print("   ", dir_exists(k, path), "   ", path)
-
-
-if __name__ == "__main__":
-    main()
+    # ***************************************************************************************************************
+    # # создание словаря с активными компами и существующими пользователями
+    # for host, output in results:
+    #     if isinstance(output, list):
+    #         for user in output:
+    #             if user in users_dict.keys():
+    #                 if comp_dict.get(host) is None:
+    #                     comp_dict[host] = [get_thunderbird_dir_path(user)]
+    #                 else:
+    #                     comp_dict[host].append(get_thunderbird_dir_path(user))
+    #
+    # # вывод найденого
+    # for k, v in comp_dict.items():
+    #     print("-"*75)
+    #     print(k + "," + lus.get_host_ip(k))
+    #     for path in v:
+    #         if dir_exists(k, path):
+    #             print("   ", "\033[1;31m" + f"{dir_exists(k, path)}" + "\033[0m", "   ", path)
+    #         else:
+    #             print("   ", dir_exists(k, path), "   ", path)
+    # ***************************************************************************************************************
