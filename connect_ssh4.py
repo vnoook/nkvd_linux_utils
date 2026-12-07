@@ -3,9 +3,8 @@ import shlex
 import fabric
 import lu_conf
 import paramiko
-import linux_utils
+import linux_utils as lus
 import concurrent.futures
-import connect_ssh2 as cs2
 
 # Настройки подключения
 SSH_USER = lu_conf.user
@@ -67,7 +66,11 @@ def get_folders_from_host(host_name) -> tuple:
 
 # функция сборки полного пути файла из имени пользователя
 def get_thunderbird_path(user:str) -> str:
-    thunderbird_path = "".join((lu_conf.users_dir,"/",user,lu_conf.thunderbird_dir,lu_conf.thunderbird_file))
+    thunderbird_path = shlex.quote("".join((lu_conf.users_dir,
+                                            "/",
+                                            user,
+                                            lu_conf.thunderbird_dir,
+                                            lu_conf.thunderbird_file)))
     return thunderbird_path
 
 
@@ -97,7 +100,7 @@ def file_exists(host_name:str, file_path:str) -> int:
 
 
 def main():
-    comp_list = linux_utils.read_file_csv(file_csv)
+    comp_list = lus.read_file_csv(file_csv)
     users_dict = read_users_csv(users_csv)
     comp_dict = {}
 
@@ -106,8 +109,8 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
         results = executor.map(get_folders_from_host, comp_list)
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
-    print()
 
+    # создание словаря с активными компами и существующими пользователями
     for host, output in results:
         if isinstance(output, list):
             for user in output:
@@ -117,12 +120,12 @@ def main():
                     else:
                         comp_dict[host].append(get_thunderbird_path(user))
 
+    # вывод найденого
     for k,v in comp_dict.items():
-        print("-"*50)
-        print(k + "," + linux_utils.get_host_ip(k))
+        print("-"*75)
+        print(k + "," + lus.get_host_ip(k))
         for dir in v:
-            print("   ", dir, "   ", file_exists(k, dir))
-        pass
+            print("   ", file_exists(k, dir), "   ", dir)
 
 
 if __name__ == "__main__":
