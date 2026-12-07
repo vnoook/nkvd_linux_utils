@@ -136,24 +136,24 @@ def dir_exists(host_name: str, dir_path: str) -> int:
 
 
 # поиск всех файлов "prefs.js" на компьютере
-def search_all_thunderbird_prefs(host_name):
+def search_all_thunderbird_prefs(host_name: str) -> list:
     conn = fabric.Connection(host=host_name, user=lu_conf.user,
                              connect_kwargs={"password": lu_conf.secret}, config=config)
     try:
-        command = f'find / -type f -name "prefs.js" 2>/dev/null'
+        # command = 'find /home -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
+        command = f'find {lu_conf.users_dir} -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
         rez = conn.sudo(command, hide=True)
 
-        # преобразование вывода в список путей
+        if rez.stderr:
+            return host_name, []
+
+        # преобразую вывод в список путей
         files = rez.stdout.strip().splitlines()
-        # print(f'{files = }')
 
-
-        # Фильтруем пустые строки, если папок нет
-        files = [f for f in files if f]
         return host_name, files if files else ""
 
     except Exception:
-        return host_name, ""
+        return host_name, []
     finally:
         conn.close()
 
