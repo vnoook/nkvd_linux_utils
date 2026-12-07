@@ -58,14 +58,14 @@ def get_folders_from_host(host_name) -> tuple:
         folders = [f for f in folders if f]
         return host_name, folders if folders else ""
 
-    except Exception as e:
+    except Exception:
         return host_name, ""
     finally:
         client.close()
 
 
 # функция сборки полного пути файла из имени пользователя
-def get_thunderbird_file_path(user:str) -> str:
+def get_thunderbird_file_path(user: str) -> str:
     thunderbird_path = shlex.quote("".join((lu_conf.users_dir,
                                             "/",
                                             user,
@@ -76,7 +76,7 @@ def get_thunderbird_file_path(user:str) -> str:
 
 
 # функция сборки полного пути папки из имени пользователя
-def get_thunderbird_dir_path(user:str) -> str:
+def get_thunderbird_dir_path(user: str) -> str:
     thunderbird_path = shlex.quote("".join((lu_conf.users_dir,
                                             "/",
                                             user,
@@ -85,7 +85,7 @@ def get_thunderbird_dir_path(user:str) -> str:
 
 
 # функция проверки существования файла
-def file_exists(host_name:str, file_path:str) -> int:
+def file_exists(host_name: str, file_path: str) -> int:
     is_no_file_exists = 1
     conn = fabric.Connection(host=host_name, user=lu_conf.user,
                              connect_kwargs={"password": lu_conf.secret}, config=config)
@@ -111,7 +111,7 @@ def file_exists(host_name:str, file_path:str) -> int:
 
 
 # функция проверки существования папки
-def dir_exists(host_name:str, dir_path:str) -> int:
+def dir_exists(host_name: str, dir_path: str) -> int:
     is_no_dir_exists = 1
     conn = fabric.Connection(host=host_name, user=lu_conf.user,
                              connect_kwargs={"password": lu_conf.secret}, config=config)
@@ -135,14 +135,11 @@ def dir_exists(host_name:str, dir_path:str) -> int:
     return is_dir_exists
 
 
-
 def main():
+    # TODO
     # thunderbird должен быть закрыт "pgrep thunderbird"
     # резервная копия файла "cp -p prefs.js prefs.js.mznso"
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
-    #
-    #
-    #
     comp_list = lus.read_file_csv(file_csv)
     users_dict = read_users_csv(users_csv)
     comp_dict = {}
@@ -150,8 +147,32 @@ def main():
     # Запуск опроса в несколько потоков для скорости
     print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
+        # получение списка всех компов
         results = executor.map(get_folders_from_host, comp_list)
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
+
+    # # создание словаря с активными компами и существующими пользователями
+    # for host, output in results:
+    #     if isinstance(output, list):
+    #         for user in output:
+    #             if user in users_dict.keys():
+    #                 if comp_dict.get(host) is None:
+    #                     comp_dict[host] = [get_thunderbird_file_path(user)]
+    #                 else:
+    #                     comp_dict[host].append(get_thunderbird_file_path(user))
+    #
+    # # вывод найденого
+    # for k, v in comp_dict.items():
+    #     print("-"*75)
+    #     print(k + "," + lus.get_host_ip(k))
+    #     for path in v:
+    #         # print("   ", file_exists(k, path), "   ", path)
+    #         if file_exists(k, path):
+    #             print("   ", "\033[1;31m" + f"{file_exists(k, path)}" + "\033[0m", "   ", path)
+    #         else:
+    #             print("   ", file_exists(k, path), "   ", path)
+
+# *******************************
 
     # создание словаря с активными компами и существующими пользователями
     for host, output in results:
@@ -159,16 +180,19 @@ def main():
             for user in output:
                 if user in users_dict.keys():
                     if comp_dict.get(host) is None:
-                        comp_dict[host] = [get_thunderbird_file_path(user)]
+                        comp_dict[host] = [get_thunderbird_dir_path(user)]
                     else:
-                        comp_dict[host].append(get_thunderbird_file_path(user))
+                        comp_dict[host].append(get_thunderbird_dir_path(user))
 
     # вывод найденого
-    for k,v in comp_dict.items():
+    for k, v in comp_dict.items():
         print("-"*75)
         print(k + "," + lus.get_host_ip(k))
-        for dir in v:
-            print("   ", file_exists(k, dir), "   ", dir)
+        for path in v:
+            if dir_exists(k, path):
+                print("   ", "\033[1;31m" + f"{dir_exists(k, path)}" + "\033[0m", "   ", path)
+            else:
+                print("   ", dir_exists(k, path), "   ", path)
 
 
 if __name__ == "__main__":
