@@ -58,13 +58,37 @@ def get_folders_from_host(host_name) -> tuple:
         client.close()
 
 
-def get_thunderbirds_files(users:list) -> list:
-    thunderbirds_files = []
-    for user in users:
-        # if user in users_dict.keys():
-        thunderbird_file_path = "".join((lu_conf.users_dir,"/",user,lu_conf.thunderbird_dir,lu_conf.thunderbird_file))
-        thunderbirds_files.append(thunderbird_file_path)
-    return thunderbirds_files
+# функция сборки полного пути файла из имени пользователя
+def get_thunderbird_path(user:str) -> str:
+    thunderbird_path = "".join((lu_conf.users_dir,"/",user,lu_conf.thunderbird_dir,lu_conf.thunderbird_file))
+    return thunderbird_path
+
+
+# функция проверки существования файла
+def file_exists(host_name:str, file_path:str) -> int:
+    exit_status = 0
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+    try:
+        # Подключение к хосту
+        client.connect(
+            hostname=host_name,
+            username=SSH_USER,
+            password=SSH_PASSWORD,
+            timeout=time_out
+        )
+        command = f"sudo -S -p '' test -f {file_path}; echo $?"
+        stdin, stdout, stderr = client.exec_command(command)
+        # stdin, stdout, stderr = client.sudo(command)
+        # stdin, stdout, stderr = client.sudo(command, hide=True)
+        # print(stdin)
+        # print(stdout)
+        # print(stderr)
+        exit_status = stdout.channel.recv_exit_status()
+    finally:
+        client.close()
+
+    return exit_status
 
 
 def main():
@@ -80,14 +104,19 @@ def main():
     # print()
 
     for host, output in results:
-        # print(",".join((host, linux_utils.get_host_ip(host), str(output))))
         if isinstance(output, list):
-            # print(",".join((host, linux_utils.get_host_ip(host), str(output))))
-            comp_dict[host] = get_thunderbirds_files(output)
+            for user in output:
+                if user in users_dict.keys():
+                    if comp_dict.get(host) is None:
+                        comp_dict[host] = [get_thunderbird_path(user),]
+                    else:
+                        comp_dict[host].append(get_thunderbird_path(user))
 
     for k,v in comp_dict.items():
-        print(k,v)
-        # print(",".join((k, linux_utils.get_host_ip(k), str(v))))
+        print(k + "," + linux_utils.get_host_ip(k))
+        for dir in v:
+            print("   ", dir, "   ", file_exists(k, dir))
+        pass
 
 
 if __name__ == "__main__":
