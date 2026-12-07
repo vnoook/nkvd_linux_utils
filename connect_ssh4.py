@@ -1,4 +1,5 @@
 import csv
+import shlex
 import fabric
 import lu_conf
 import paramiko
@@ -13,6 +14,11 @@ TARGET_DIR = lu_conf.users_dir
 file_csv = 'res/hosts.csv'
 users_csv = 'res/users.csv'
 time_out = 2
+
+# общий конфиг для всех соединений
+utf8en_env = {'LANG': 'en_US.UTF-8', 'LC_ALL': 'en_US.UTF-8'}
+config = fabric.Config(overrides={'sudo': {'password': lu_conf.secret, 'env': utf8en_env},
+                                  'run': {'env': utf8en_env}})
 
 
 # функция чтения файла и получения из него списка имён пользователей и их секреты
@@ -68,21 +74,11 @@ def get_thunderbird_path(user:str) -> str:
 # функция проверки существования файла
 def file_exists(host_name:str, file_path:str) -> int:
     is_no_file_exists = 1
-
-    # общий конфиг для всех соединений
-    utf8en_env = {'LANG': 'en_US.UTF-8', 'LC_ALL': 'en_US.UTF-8'}
-    config = fabric.Config(overrides={'sudo': {'password': lu_conf.secret, 'env': utf8en_env},
-                                      'run': {'env': utf8en_env}})
     conn = fabric.Connection(host=host_name, user=lu_conf.user,
                              connect_kwargs={"password": lu_conf.secret}, config=config)
     try:
-        command = f"test -f {file_path}"
+        command = f"test -f {shlex.quote(file_path)}"
         rez = conn.sudo(command, warn=True, hide=True)
-        # print()
-        # print(f'{rez.stdout = }')
-        # print(f'{rez.return_code = }')
-        # print(f'{rez.ok = }')
-        # is_no_file_exists = linux_utils.del_simbols(rez.stdout)
         is_no_file_exists = rez.return_code
     except Exception as _err:
         print("\033[1;32m" + f'{host_name}, ошибка {_err}' + "\033[0m")
@@ -91,11 +87,13 @@ def file_exists(host_name:str, file_path:str) -> int:
         conn.close()
 
     if is_no_file_exists == 1:
-        file_exists = 0
+        is_file_exists = 0
     elif is_no_file_exists == 0:
-        file_exists = 1
+        is_file_exists = 1
+    else:
+        is_file_exists = -1
 
-    return file_exists
+    return is_file_exists
 
 
 def main():
@@ -104,11 +102,11 @@ def main():
     comp_dict = {}
 
     # Запуск опроса в несколько потоков для скорости
-    # print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
+    print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
         results = executor.map(get_folders_from_host, comp_list)
-    # print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
-    # print()
+    print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
+    print()
 
     for host, output in results:
         if isinstance(output, list):
