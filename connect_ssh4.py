@@ -65,12 +65,22 @@ def get_folders_from_host(host_name) -> tuple:
 
 
 # функция сборки полного пути файла из имени пользователя
-def get_thunderbird_path(user:str) -> str:
+def get_thunderbird_file_path(user:str) -> str:
     thunderbird_path = shlex.quote("".join((lu_conf.users_dir,
                                             "/",
                                             user,
                                             lu_conf.thunderbird_dir,
+                                            lu_conf.thunderbird_profile,
                                             lu_conf.thunderbird_file)))
+    return thunderbird_path
+
+
+# функция сборки полного пути папки из имени пользователя
+def get_thunderbird_dir_path(user:str) -> str:
+    thunderbird_path = shlex.quote("".join((lu_conf.users_dir,
+                                            "/",
+                                            user,
+                                            lu_conf.thunderbird_dir)))
     return thunderbird_path
 
 
@@ -81,10 +91,11 @@ def file_exists(host_name:str, file_path:str) -> int:
                              connect_kwargs={"password": lu_conf.secret}, config=config)
     try:
         command = f"test -f {shlex.quote(file_path)}"
+        # command = f"test -d {shlex.quote(file_path)}"
         rez = conn.sudo(command, warn=True, hide=True)
         is_no_file_exists = rez.return_code
     except Exception as _err:
-        print("\033[1;32m" + f'{host_name}, ошибка {_err}' + "\033[0m")
+        # print("\033[1;32m" + f'{host_name}, ошибка {_err}' + "\033[0m")
         return -1
     finally:
         conn.close()
@@ -99,7 +110,39 @@ def file_exists(host_name:str, file_path:str) -> int:
     return is_file_exists
 
 
+# функция проверки существования папки
+def dir_exists(host_name:str, dir_path:str) -> int:
+    is_no_dir_exists = 1
+    conn = fabric.Connection(host=host_name, user=lu_conf.user,
+                             connect_kwargs={"password": lu_conf.secret}, config=config)
+    try:
+        command = f"test -d {shlex.quote(dir_path)}"
+        rez = conn.sudo(command, warn=True, hide=True)
+        is_no_dir_exists = rez.return_code
+    except Exception as _err:
+        # print("\033[1;32m" + f'{host_name}, ошибка {_err}' + "\033[0m")
+        return -1
+    finally:
+        conn.close()
+
+    if is_no_dir_exists == 1:
+        is_dir_exists = 0
+    elif is_no_dir_exists == 0:
+        is_dir_exists = 1
+    else:
+        is_dir_exists = -1
+
+    return is_dir_exists
+
+
+
 def main():
+    # thunderbird должен быть закрыт "pgrep thunderbird"
+    # резервная копия файла "cp -p prefs.js prefs.js.mznso"
+    # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
+    #
+    #
+    #
     comp_list = lus.read_file_csv(file_csv)
     users_dict = read_users_csv(users_csv)
     comp_dict = {}
@@ -116,9 +159,9 @@ def main():
             for user in output:
                 if user in users_dict.keys():
                     if comp_dict.get(host) is None:
-                        comp_dict[host] = [get_thunderbird_path(user),]
+                        comp_dict[host] = [get_thunderbird_file_path(user)]
                     else:
-                        comp_dict[host].append(get_thunderbird_path(user))
+                        comp_dict[host].append(get_thunderbird_file_path(user))
 
     # вывод найденого
     for k,v in comp_dict.items():
