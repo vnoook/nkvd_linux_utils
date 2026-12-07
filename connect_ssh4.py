@@ -172,16 +172,16 @@ def main():
         results = executor.map(search_all_thunderbird_prefs, comp_list)
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
-    print(list(results))
     for host, output in results:
-        print(host, output)
-    #     if isinstance(output, list):
-    #         for user in output:
-    #             if user in users_dict.keys():
-    #                 if comp_dict.get(host) is None:
-    #                     comp_dict[host] = [get_thunderbird_file_path(user)]
-    #                 else:
-    #                     comp_dict[host].append(get_thunderbird_file_path(user))
+        # print(host, output)
+        if isinstance(output, list):
+            print(host, output)
+            # for user in output:
+            #     if user in users_dict.keys():
+            #         if comp_dict.get(host) is None:
+            #             comp_dict[host] = [get_thunderbird_file_path(user)]
+            #         else:
+            #             comp_dict[host].append(get_thunderbird_file_path(user))
 
 
 if __name__ == "__main__":
