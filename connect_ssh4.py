@@ -1,4 +1,5 @@
 import csv
+import fabric
 import lu_conf
 import paramiko
 import linux_utils
@@ -66,29 +67,35 @@ def get_thunderbird_path(user:str) -> str:
 
 # функция проверки существования файла
 def file_exists(host_name:str, file_path:str) -> int:
-    exit_status = 0
-    client = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    try:
-        # Подключение к хосту
-        client.connect(
-            hostname=host_name,
-            username=SSH_USER,
-            password=SSH_PASSWORD,
-            timeout=time_out
-        )
-        command = f"sudo -S -p '' test -f {file_path}; echo $?"
-        stdin, stdout, stderr = client.exec_command(command)
-        # stdin, stdout, stderr = client.sudo(command)
-        # stdin, stdout, stderr = client.sudo(command, hide=True)
-        # print(stdin)
-        # print(stdout)
-        # print(stderr)
-        exit_status = stdout.channel.recv_exit_status()
-    finally:
-        client.close()
+    is_no_file_exists = 1
 
-    return exit_status
+    # общий конфиг для всех соединений
+    utf8en_env = {'LANG': 'en_US.UTF-8', 'LC_ALL': 'en_US.UTF-8'}
+    config = fabric.Config(overrides={'sudo': {'password': lu_conf.secret, 'env': utf8en_env},
+                                      'run': {'env': utf8en_env}})
+    conn = fabric.Connection(host=host_name, user=lu_conf.user,
+                             connect_kwargs={"password": lu_conf.secret}, config=config)
+    try:
+        command = f"test -f {file_path}"
+        rez = conn.sudo(command, warn=True, hide=True)
+        # print()
+        # print(f'{rez.stdout = }')
+        # print(f'{rez.return_code = }')
+        # print(f'{rez.ok = }')
+        # is_no_file_exists = linux_utils.del_simbols(rez.stdout)
+        is_no_file_exists = rez.return_code
+    except Exception as _err:
+        print("\033[1;32m" + f'{host_name}, ошибка {_err}' + "\033[0m")
+        return -1
+    finally:
+        conn.close()
+
+    if is_no_file_exists == 1:
+        file_exists = 0
+    elif is_no_file_exists == 0:
+        file_exists = 1
+
+    return file_exists
 
 
 def main():
@@ -113,6 +120,7 @@ def main():
                         comp_dict[host].append(get_thunderbird_path(user))
 
     for k,v in comp_dict.items():
+        print("-"*50)
         print(k + "," + linux_utils.get_host_ip(k))
         for dir in v:
             print("   ", dir, "   ", file_exists(k, dir))
