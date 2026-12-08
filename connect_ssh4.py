@@ -135,18 +135,13 @@ def dir_exists(host_name: str, dir_path: str) -> int:
 
 
 # функция формирования строки папок для поиска файла prefs.js
-def get_paths_for_search(host_name):
+def get_paths_for_search(host_name: str) -> str:
     list_of_paths = []
     for user in get_folders_from_host(host_name)[1]:
-        print(host_name, user, get_thunderbird_dir_path(user), dir_exists(host_name, get_thunderbird_dir_path(user)))
         if user in users_dict.keys():
-            # print(get_thunderbird_dir_path(user))
-            # print(dir_exists(get_thunderbird_dir_path(user)))
-            list_of_paths.append(get_thunderbird_dir_path(user))
+            if dir_exists(host_name, get_thunderbird_dir_path(user)):
+                list_of_paths.append(get_thunderbird_dir_path(user))
     paths_for_search = ' '.join(list_of_paths)
-    # print(f'{host_name}')
-    # print(f'               {paths_for_search}')
-    # print("-"*55)
     return paths_for_search
 
 
@@ -155,9 +150,7 @@ def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
     try:
         conn = fabric.Connection(host=host_name, user=lu_conf.user,
                                  connect_kwargs={"password": lu_conf.secret}, config=config)
-        # find /home/*/.mozilla -name "prefs.js"
         search_paths = get_paths_for_search(host_name)
-        # print(host_name, search_paths)
         command = f'find {search_paths} -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
         rez = conn.sudo(command, warn=True, hide=True)
 
@@ -165,7 +158,6 @@ def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
         files = rez.stdout.strip().splitlines()
 
         return host_name, files
-
     except Exception:
         return host_name, []
     finally:
@@ -177,7 +169,6 @@ def main():
     # thunderbird должен быть закрыт "pgrep thunderbird"
     # резервная копия файла "cp -p prefs.js prefs.js.mznso"
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
-
     # Запуск опроса в несколько потоков для скорости
     print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
