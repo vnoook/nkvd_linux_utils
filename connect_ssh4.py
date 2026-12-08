@@ -12,7 +12,7 @@ SSH_PASSWORD = lu_conf.secret
 TARGET_DIR = lu_conf.users_dir
 file_csv = 'res/hosts.csv'
 users_csv = 'res/users.csv'
-time_out = 2
+time_out = 5
 
 # общий конфиг для всех соединений
 utf8en_env = {'LANG': 'en_US.UTF-8', 'LC_ALL': 'en_US.UTF-8'}
@@ -120,7 +120,6 @@ def dir_exists(host_name: str, dir_path: str) -> int:
         rez = conn.sudo(command, warn=True, hide=True)
         is_no_dir_exists = rez.return_code
     except Exception as _err:
-        # print("\033[1;32m" + f'{host_name}, ошибка {_err}' + "\033[0m")
         return -1
     finally:
         conn.close()
@@ -135,13 +134,31 @@ def dir_exists(host_name: str, dir_path: str) -> int:
     return is_dir_exists
 
 
+# функция формирования строки папок для поиска файла prefs.js
+def get_paths_for_search(host_name):
+    list_of_paths = []
+    for user in get_folders_from_host(host_name)[1]:
+        print(host_name, user, get_thunderbird_dir_path(user), dir_exists(host_name, get_thunderbird_dir_path(user)))
+        if user in users_dict.keys():
+            # print(get_thunderbird_dir_path(user))
+            # print(dir_exists(get_thunderbird_dir_path(user)))
+            list_of_paths.append(get_thunderbird_dir_path(user))
+    paths_for_search = ' '.join(list_of_paths)
+    # print(f'{host_name}')
+    # print(f'               {paths_for_search}')
+    # print("-"*55)
+    return paths_for_search
+
+
 # поиск всех файлов "prefs.js" на компьютере
 def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
     try:
         conn = fabric.Connection(host=host_name, user=lu_conf.user,
                                  connect_kwargs={"password": lu_conf.secret}, config=config)
-        # command = 'find /home -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
-        command = f'find {lu_conf.users_dir} -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
+        # find /home/*/.mozilla -name "prefs.js"
+        search_paths = get_paths_for_search(host_name)
+        # print(host_name, search_paths)
+        command = f'find {search_paths} -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
         rez = conn.sudo(command, warn=True, hide=True)
 
         # преобразую вывод в список путей
@@ -160,31 +177,32 @@ def main():
     # thunderbird должен быть закрыт "pgrep thunderbird"
     # резервная копия файла "cp -p prefs.js prefs.js.mznso"
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
-    comp_list = lus.read_file_csv(file_csv)
-    users_dict = read_users_csv(users_csv)
-    comp_dict = {}
 
     # Запуск опроса в несколько потоков для скорости
     print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
         # получение списка всех компов
-        # results = executor.map(get_folders_from_host, comp_list)
         results = executor.map(search_all_thunderbird_prefs, comp_list)
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
-    for host, output in results:
-        # print(host, output)
-        if isinstance(output, list):
-            print(host, output)
-            # for user in output:
-            #     if user in users_dict.keys():
-            #         if comp_dict.get(host) is None:
-            #             comp_dict[host] = [get_thunderbird_file_path(user)]
-            #         else:
-            #             comp_dict[host].append(get_thunderbird_file_path(user))
+    # for host, output in results:
+    #     pass
+    #     print("*"*33)
+    #     print(host)
+    #     for file in output:
+    #         print(f"     {file}")
+    #         if user in users_dict.keys():
+    #             if comp_dict.get(host) is None:
+    #                 comp_dict[host] = [get_thunderbird_file_path(user)]
+    #             else:
+    #                 comp_dict[host].append(get_thunderbird_file_path(user))
 
 
 if __name__ == "__main__":
+    comp_list = lus.read_file_csv(file_csv)
+    users_dict = read_users_csv(users_csv)
+    comp_dict = {}
+
     main()
 
     # ***************************************************************************************************************
