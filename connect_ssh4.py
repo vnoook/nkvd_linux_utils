@@ -143,9 +143,8 @@ def get_paths_for_search(host_name: str) -> str:
             # list_of_paths.append(get_thunderbird_dir_path(user))
             if dir_exists(host_name, get_thunderbird_dir_path(user)):
                 list_of_paths.append(get_thunderbird_dir_path(user))
-    # paths_for_search = ' '.join(list_of_paths)
-    print(host_name, list_of_paths)
-    return list_of_paths
+    paths_for_search = ' '.join(list_of_paths)
+    return paths_for_search
 
 
 # поиск всех файлов "prefs.js" на компьютере
@@ -154,7 +153,7 @@ def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
         conn = fabric.Connection(host=host_name, user=lu_conf.user,
                                  connect_kwargs={"password": lu_conf.secret}, config=config)
         search_paths = get_paths_for_search(host_name)
-        print()
+        # find /home -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null
         command = f'find {search_paths} -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
         rez = conn.sudo(command, warn=True, hide=True)
 
