@@ -168,21 +168,34 @@ def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
         conn.close()
 
 
+# функция закрытия всех копий в памяти
+def thunderbird_close():
+    return True
+
+
+# функция создания копии конфигурационного файла
+def thunderbird_file_copy():
+    return True
+
+
+# функция редактирования конфигурационного файла
+def thunderbird_file_edit():
+    return True
+
+
 # функция обработки нужных найденых файлов prefs.js на компьютере
-def process_prefs_files(list_paths):
-    if list_paths:
-        # print("обрабатываю список", output)
-        return True
-    else:
-        return False
-
-
-def main():
+def process_prefs_files(list_paths: list) -> bool:
     # TODO
     # thunderbird должен быть закрыт "pgrep thunderbird"
     # резервная копия файла "cp -p prefs.js prefs.js.mznso"
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
+    for file in list_paths:
+        pass
 
+    return True
+
+
+def main():
     # Запуск опроса в несколько потоков для скорости
     print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
