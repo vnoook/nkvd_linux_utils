@@ -150,17 +150,22 @@ def get_paths_for_search(host_name: str) -> str:
 # поиск всех файлов "prefs.js" на компьютере
 def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
     try:
-        conn = fabric.Connection(host=host_name, user=lu_conf.user,
-                                 connect_kwargs={"password": lu_conf.secret}, config=config)
         search_paths = get_paths_for_search(host_name)
-        # find /home -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null
-        command = f'find {search_paths} -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
-        rez = conn.sudo(command, warn=True, hide=True)
+        if search_paths:
+            conn = fabric.Connection(host=host_name, user=lu_conf.user,
+                                     connect_kwargs={"password": lu_conf.secret}, config=config)
+            # find /home -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null
+            command = f'find {search_paths} -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
+            rez = conn.sudo(command, warn=True, hide=True)
 
-        # преобразую вывод в список путей
-        files = rez.stdout.strip().splitlines()
-
-        return host_name, files
+            # преобразую вывод в список путей
+            files = rez.stdout.strip().splitlines()
+            print(f"{host_name}\n    {command}\n         {files}")
+            # for file in files:
+            #     print(f"{host_name}\n    {command}\n         {file}")
+            return host_name, files
+        else:
+            return host_name, []
     except Exception:
         return host_name, []
     finally:
@@ -180,11 +185,11 @@ def main():
         results = executor.map(search_all_thunderbird_prefs, comp_list)
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
-    # for host, output in results:
-    #     for file in output:
-    #         print("*" * 33)
-    #         print(host)
-    #         print(f"     {file}")
+    for host, output in results:
+        print("*" * 33)
+        print(host)
+        for file in output:
+            print(f"     {file}")
             # if not output:
             #     pass
             # else:
