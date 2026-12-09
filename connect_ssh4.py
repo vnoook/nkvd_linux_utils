@@ -150,19 +150,15 @@ def get_paths_for_search(host_name: str) -> str:
 # поиск всех файлов "prefs.js" на компьютере
 def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
     try:
+        conn = fabric.Connection(host=host_name, user=lu_conf.user,
+                                 connect_kwargs={"password": lu_conf.secret}, config=config)
         search_paths = get_paths_for_search(host_name)
         if search_paths:
-            conn = fabric.Connection(host=host_name, user=lu_conf.user,
-                                     connect_kwargs={"password": lu_conf.secret}, config=config)
-            # find /home -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null
             command = f'find {search_paths} -path "*thunderbird*" -type f -name "prefs.js" 2>/dev/null'
             rez = conn.sudo(command, warn=True, hide=True)
 
             # преобразую вывод в список путей
             files = rez.stdout.strip().splitlines()
-            print(f"{host_name}\n    {command}\n         {files}")
-            # for file in files:
-            #     print(f"{host_name}\n    {command}\n         {file}")
             return host_name, files
         else:
             return host_name, []
@@ -186,10 +182,10 @@ def main():
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
     for host, output in results:
-        print("*" * 33)
-        print(host)
-        for file in output:
-            print(f"     {file}")
+        print(host, lus.get_host_ip(host), output, sep=",")
+        # print(host,lus.get_host_ip(host), end=',')
+        # for file in output:
+        #     print(f"     {file}")
             # if not output:
             #     pass
             # else:
@@ -210,47 +206,3 @@ if __name__ == "__main__":
     comp_dict = {}
 
     main()
-
-    # ***************************************************************************************************************
-    # # создание словаря с активными компами и существующими пользователями
-    # for host, output in results:
-    #     if isinstance(output, list):
-    #         for user in output:
-    #             if user in users_dict.keys():
-    #                 if comp_dict.get(host) is None:
-    #                     comp_dict[host] = [get_thunderbird_file_path(user)]
-    #                 else:
-    #                     comp_dict[host].append(get_thunderbird_file_path(user))
-    #
-    # # вывод найденого
-    # for k, v in comp_dict.items():
-    #     print("-"*75)
-    #     print(k + "," + lus.get_host_ip(k))
-    #     for path in v:
-    #         # print("   ", file_exists(k, path), "   ", path)
-    #         if file_exists(k, path):
-    #             print("   ", "\033[1;31m" + f"{file_exists(k, path)}" + "\033[0m", "   ", path)
-    #         else:
-    #             print("   ", file_exists(k, path), "   ", path)
-
-    # ***************************************************************************************************************
-    # # создание словаря с активными компами и существующими пользователями
-    # for host, output in results:
-    #     if isinstance(output, list):
-    #         for user in output:
-    #             if user in users_dict.keys():
-    #                 if comp_dict.get(host) is None:
-    #                     comp_dict[host] = [get_thunderbird_dir_path(user)]
-    #                 else:
-    #                     comp_dict[host].append(get_thunderbird_dir_path(user))
-    #
-    # # вывод найденого
-    # for k, v in comp_dict.items():
-    #     print("-"*75)
-    #     print(k + "," + lus.get_host_ip(k))
-    #     for path in v:
-    #         if dir_exists(k, path):
-    #             print("   ", "\033[1;31m" + f"{dir_exists(k, path)}" + "\033[0m", "   ", path)
-    #         else:
-    #             print("   ", dir_exists(k, path), "   ", path)
-    # ***************************************************************************************************************
