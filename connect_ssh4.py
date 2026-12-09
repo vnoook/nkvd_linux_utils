@@ -66,8 +66,7 @@ def get_folders_from_host(host_name) -> tuple:
 
 # функция сборки полного пути файла из имени пользователя
 def get_thunderbird_file_path(user: str) -> str:
-    thunderbird_path = shlex.quote("".join((lu_conf.users_dir,
-                                            "/",
+    thunderbird_path = shlex.quote("".join((lu_conf.users_dir, "/",
                                             user,
                                             lu_conf.thunderbird_dir,
                                             lu_conf.thunderbird_profile,
@@ -77,8 +76,7 @@ def get_thunderbird_file_path(user: str) -> str:
 
 # функция сборки полного пути папки из имени пользователя
 def get_thunderbird_dir_path(user: str) -> str:
-    thunderbird_path = shlex.quote("".join((lu_conf.users_dir,
-                                            "/",
+    thunderbird_path = shlex.quote("".join((lu_conf.users_dir, "/",
                                             user,
                                             lu_conf.thunderbird_dir)))
     return thunderbird_path
@@ -139,12 +137,12 @@ def get_paths_for_search(host_name: str) -> str:
     list_of_paths = []
     users = get_folders_from_host(host_name)[1]
     for user in users:
-        if user in users_dict.keys():
-            # list_of_paths.append(get_thunderbird_dir_path(user))
-            if dir_exists(host_name, get_thunderbird_dir_path(user)):
-                list_of_paths.append(get_thunderbird_dir_path(user))
-    paths_for_search = ' '.join(list_of_paths)
-    return paths_for_search
+        # if user in users_dict:
+        #     if dir_exists(host_name, get_thunderbird_dir_path(user)):
+        #         list_of_paths.append(get_thunderbird_dir_path(user))
+        if user in users_dict and dir_exists(host_name, dir_path := get_thunderbird_dir_path(user)):
+            list_of_paths.append(dir_path)
+    return ' '.join(list_of_paths)
 
 
 # поиск всех файлов "prefs.js" на компьютере
@@ -169,8 +167,24 @@ def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
 
 
 # функция закрытия всех копий в памяти
-def thunderbird_close():
-    return True
+def thunderbird_close(host_name: str) -> bool:
+    try:
+        with fabric.Connection(host=host_name, user=lu_conf.user,
+                               connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
+            # pgrep thunderbird
+            rez0 = conn.sudo('pgrep -c thunderbird', warn=True, hide=True)
+            print(host_name, rez0.stdout)
+            # # kill -9 $(pgrep thunderbird)
+            # rez1 = conn.sudo('pkill thunderbird')    #, warn=True, hide=True)
+            # print(rez1.stdout)
+            # # pgrep thunderbird
+            # rez2 = conn.sudo('pgrep -c thunderbird')    #, warn=True, hide=True)
+            # print(rez2.stdout)
+
+            return True
+
+    except Exception:
+        return False
 
 
 # функция создания копии конфигурационного файла
@@ -184,15 +198,18 @@ def thunderbird_file_edit():
 
 
 # функция обработки нужных найденых файлов prefs.js на компьютере
-def process_prefs_files(list_paths: list) -> bool:
+def process_prefs_files(host: str, list_paths: list) -> bool:
     # TODO
+    # обработать варианты когда лежит в старой ~/.thunderbird и новой папке ~/.config/thunderbird
     # thunderbird должен быть закрыт "pgrep thunderbird"
     # резервная копия файла "cp -p prefs.js prefs.js.mznso"
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
     for file in list_paths:
-        pass
-
-    return True
+        if thunderbird_close(host) and thunderbird_file_copy() and thunderbird_file_edit():
+            # print(host, file)
+            return True
+        else:
+            return False
 
 
 def main():
@@ -204,14 +221,16 @@ def main():
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
     for host, output in results:
-        if output:
-            proc_res = process_prefs_files(output)
-            if proc_res:
-                print(host, lus.get_host_ip(host), proc_res, sep=",")
-            else:
-                print(host, lus.get_host_ip(host), "\033[1;31mFalse\033[0m", sep=",")
-        else:
-            print(host, lus.get_host_ip(host), "\033[1;31mFalse\033[0m", sep=",")
+        print(host, output)
+        process_prefs_files(host, output)
+        # if output:
+        #     proc_res = process_prefs_files(host, output)
+        #     if proc_res:
+        #         print(host, lus.get_host_ip(host), proc_res, sep=",")
+        #     else:
+        #         print(host, lus.get_host_ip(host), "\033[1;31mFalse1\033[0m", sep=",")
+        # else:
+        #     print(host, lus.get_host_ip(host), "\033[1;31mFalse2\033[0m", sep=",")
 
 
 if __name__ == "__main__":
