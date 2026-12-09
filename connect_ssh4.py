@@ -168,6 +168,15 @@ def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
         conn.close()
 
 
+# функция обработки нужных найденых файлов prefs.js на компьютере
+def process_prefs_files(list_paths):
+    if list_paths:
+        # print("обрабатываю список", output)
+        return True
+    else:
+        return False
+
+
 def main():
     # TODO
     # thunderbird должен быть закрыт "pgrep thunderbird"
@@ -182,22 +191,14 @@ def main():
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
     for host, output in results:
-        print(host, lus.get_host_ip(host), output, sep=",")
-        # print(host,lus.get_host_ip(host), end=',')
-        # for file in output:
-        #     print(f"     {file}")
-            # if not output:
-            #     pass
-            # else:
-            #     print("*" * 33)
-            #     print(host)
-            #     print(f"     {file}")
-
-    #         if user in users_dict.keys():
-    #             if comp_dict.get(host) is None:
-    #                 comp_dict[host] = [get_thunderbird_file_path(user)]
-    #             else:
-    #                 comp_dict[host].append(get_thunderbird_file_path(user))
+        if output:
+            proc_res = process_prefs_files(output)
+            if proc_res:
+                print(host, lus.get_host_ip(host), proc_res, sep=",")
+            else:
+                print(host, lus.get_host_ip(host), "\033[1;31mFalse\033[0m", sep=",")
+        else:
+            print(host, lus.get_host_ip(host), "\033[1;31mFalse\033[0m", sep=",")
 
 
 if __name__ == "__main__":
