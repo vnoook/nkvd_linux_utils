@@ -165,16 +165,8 @@ def thunderbird_close(host_name: str) -> bool:
     try:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
-            # pgrep thunderbird
-            rez0 = conn.sudo('pgrep -c thunderbird', warn=True, hide=True)
-            print(host_name, lus.del_simbols(rez0.stdout))
-
-            # # kill -9 $(pgrep thunderbird)
-            # rez1 = conn.sudo('pkill thunderbird')    #(, warn=True, hide=True)
-            # print(rez1.stdout)
-            # # pgrep thunderbird
-            # rez2 = conn.sudo('pgrep -c thunderbird')    #(, warn=True, hide=True)
-            # print(rez2.stdout)
+            # kill -9 $(pgrep thunderbird)
+            rez1 = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
             return True
     except Exception:
         return False
