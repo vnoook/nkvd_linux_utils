@@ -22,13 +22,13 @@ config = fabric.Config(overrides={'sudo': {'password': lu_conf.secret, 'env': ut
 
 # функция чтения файла и получения из него списка имён пользователей и их секреты
 def read_users_csv(users_file) -> dict:
-    users_dict = {}
+    users_from_file_dict = {}
     # чтение файла с пользователями
     with open(users_file, encoding='cp1251', newline='') as csvfile:
         row_csv_content = csv.reader(csvfile, delimiter=',')
         for row in row_csv_content:
-            users_dict[row[0]] = row[1]
-    return users_dict
+            users_from_file_dict[row[0]] = row[1]
+    return users_from_file_dict
 
 
 # функция получения содержимого папки с пользователями на компе host
@@ -64,22 +64,16 @@ def get_folders_from_host(host_name) -> tuple:
         client.close()
 
 
-# функция сборки полного пути файла из имени пользователя
-def get_thunderbird_file_path(user: str) -> str:
-    thunderbird_path = shlex.quote("".join((lu_conf.users_dir, "/",
-                                            user,
-                                            lu_conf.thunderbird_dir,
-                                            lu_conf.thunderbird_profile,
-                                            lu_conf.thunderbird_file)))
-    return thunderbird_path
-
-
-# функция сборки полного пути папки из имени пользователя
+# функция сборки полного пути папки thunderbird (СТАРАЯ ПАПКА) из имени пользователя
 def get_thunderbird_dir_path(user: str) -> str:
-    thunderbird_path = shlex.quote("".join((lu_conf.users_dir, "/",
-                                            user,
-                                            lu_conf.thunderbird_dir)))
+    thunderbird_path = shlex.quote("".join((lu_conf.users_dir, "/", user, lu_conf.thunderbird_dir)))
     return thunderbird_path
+
+
+# функция сборки полного пути папки thunderbird (НОВАЯ ПАПКА) из имени пользователя
+def get_thunderbird_new_dir_path(user: str) -> str:
+    thunderbird_path_new = shlex.quote("".join((lu_conf.users_dir, "/", user, lu_conf.thunderbird_dir_new)))
+    return thunderbird_path_new
 
 
 # функция проверки существования файла
@@ -137,11 +131,11 @@ def get_paths_for_search(host_name: str) -> str:
     list_of_paths = []
     users = get_folders_from_host(host_name)[1]
     for user in users:
-        # if user in users_dict:
-        #     if dir_exists(host_name, get_thunderbird_dir_path(user)):
-        #         list_of_paths.append(get_thunderbird_dir_path(user))
-        if user in users_dict and dir_exists(host_name, dir_path := get_thunderbird_dir_path(user)):
-            list_of_paths.append(dir_path)
+        if user in users_dict:
+            if dir_exists(host_name, get_thunderbird_dir_path(user)):
+                list_of_paths.append(get_thunderbird_dir_path(user))
+            if dir_exists(host_name, get_thunderbird_new_dir_path(user)):
+                list_of_paths.append(get_thunderbird_new_dir_path(user))
     return ' '.join(list_of_paths)
 
 
@@ -173,16 +167,15 @@ def thunderbird_close(host_name: str) -> bool:
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
             # pgrep thunderbird
             rez0 = conn.sudo('pgrep -c thunderbird', warn=True, hide=True)
-            print(host_name, rez0.stdout)
+            print(host_name, lus.del_simbols(rez0.stdout))
+
             # # kill -9 $(pgrep thunderbird)
-            # rez1 = conn.sudo('pkill thunderbird')    #, warn=True, hide=True)
+            # rez1 = conn.sudo('pkill thunderbird')    #(, warn=True, hide=True)
             # print(rez1.stdout)
             # # pgrep thunderbird
-            # rez2 = conn.sudo('pgrep -c thunderbird')    #, warn=True, hide=True)
+            # rez2 = conn.sudo('pgrep -c thunderbird')    #(, warn=True, hide=True)
             # print(rez2.stdout)
-
             return True
-
     except Exception:
         return False
 
@@ -210,6 +203,8 @@ def process_prefs_files(host: str, list_paths: list) -> bool:
             return True
         else:
             return False
+    else:
+        return False
 
 
 def main():
@@ -221,7 +216,7 @@ def main():
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
     for host, output in results:
-        print(host, output)
+        # print(host, output)
         process_prefs_files(host, output)
         # if output:
         #     proc_res = process_prefs_files(host, output)
@@ -239,3 +234,14 @@ if __name__ == "__main__":
     comp_dict = {}
 
     main()
+
+# ******************************************************************************
+# # функция сборки полного пути файла из имени пользователя
+# def get_thunderbird_file_path(user: str) -> str:
+#     thunderbird_path = shlex.quote("".join((lu_conf.users_dir, "/",
+#                                             user,
+#                                             lu_conf.thunderbird_dir,
+#                                             lu_conf.thunderbird_profile,
+#                                             lu_conf.thunderbird_file)))
+#     return thunderbird_path
+# ******************************************************************************
