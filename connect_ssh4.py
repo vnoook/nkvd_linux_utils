@@ -196,8 +196,27 @@ def thunderbird_file_copy(host_name: str, config_file: str) -> bool:
 
 
 # функция редактирования конфигурационного файла
-def thunderbird_file_edit(host, file):
-    return True
+def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
+    try:
+        with fabric.Connection(host=host_name, user=lu_conf.user,
+                               connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
+            rez1 = conn.sudo(f'cat "{config_file}"', hide=True)
+            if rez1.ok:
+                # print(rez1.ok)
+                all_str_cfg_file = rez1.stdout.splitlines()
+                for str_cfg_file in all_str_cfg_file:
+                    if "192.168.10.254" in str_cfg_file:
+                        print(str_cfg_file)
+
+                # chown --reference="/path/to/prefs.js.bak" "/path/to/prefs.js"
+                # rez2 = conn.sudo(f'chown --reference="{config_file}.mznso" "{config_file}"]', hide=True)
+                # print(rez2.ok)
+                return True
+            else:
+                print(f"    {RED} файл {config_file} не удалось прочесть{NC}")
+                return False
+    except Exception:
+        return False
 
 
 # функция обработки нужных найденых файлов prefs.js на компьютере
@@ -209,6 +228,7 @@ def process_prefs_files(host: str, list_paths: list) -> bool:
     # редактирование файла
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
     for file in list_paths:
+        print("*"*55)
         print(host, file)
         thunderbird_close(host)
         thunderbird_file_copy(host, file)
