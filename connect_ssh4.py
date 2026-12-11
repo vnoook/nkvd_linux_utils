@@ -168,8 +168,7 @@ def thunderbird_close(host_name: str) -> bool:
     try:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
-            # kill -9 $(pgrep thunderbird)
-            rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
+            # rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
             if rez.ok:
                 return True
             # else:
@@ -185,8 +184,6 @@ def thunderbird_file_copy(host_name: str, config_file: str) -> bool:
     try:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
-            # cp -p ~/.thunderbird/*.default*/prefs.js ~/.thunderbird/prefs.js.bak
-            # print(f'    ', config_file, f'cp -p {config_file} {config_file}.mznso')
             rez = conn.sudo(f'cp -p {config_file} {config_file}.mznso', warn=True, hide=True)
             if rez.ok:
                 return True
@@ -229,7 +226,7 @@ def main():
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
     for host, output in results:
-        print(host, output)
+        # print(host, output)
         process_prefs_files(host, output)
         # if output:
         #     proc_res = process_prefs_files(host, output)
