@@ -13,6 +13,9 @@ TARGET_DIR = lu_conf.users_dir
 file_csv = 'res/hosts.csv'
 users_csv = 'res/users.csv'
 time_out = 5
+GREEN='\033[0;32m'
+RED='\033[0;31m'
+NC='\033[0m'
 
 # общий конфиг для всех соединений
 utf8en_env = {'LANG': 'en_US.UTF-8', 'LC_ALL': 'en_US.UTF-8'}
@@ -166,19 +169,37 @@ def thunderbird_close(host_name: str) -> bool:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
             # kill -9 $(pgrep thunderbird)
-            rez1 = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
-            return True
+            rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
+            if rez.ok:
+                return True
+            # else:
+            #     print(f"{RED}На компьютере {host_name}"
+            #           f" закрыть все приложения thunderbird не удалось{NC}")
+            #     return False
     except Exception:
         return False
 
 
 # функция создания копии конфигурационного файла
-def thunderbird_file_copy():
-    return True
+def thunderbird_file_copy(host_name: str, config_file: str) -> bool:
+    try:
+        with fabric.Connection(host=host_name, user=lu_conf.user,
+                               connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
+            # cp -p ~/.thunderbird/*.default*/prefs.js ~/.thunderbird/prefs.js.bak
+            # print(f'    ', config_file, f'cp -p {config_file} {config_file}.mznso')
+            rez = conn.sudo(f'cp -p {config_file} {config_file}.mznso', warn=True, hide=True)
+            if rez.ok:
+                return True
+            else:
+                print(f"{RED}На компьютере {host_name}"
+                      f" сделать копию конфигурационного файла {config_file} не удалось{NC}")
+                return False
+    except Exception:
+        return False
 
 
 # функция редактирования конфигурационного файла
-def thunderbird_file_edit():
+def thunderbird_file_edit(host, file):
     return True
 
 
@@ -188,13 +209,13 @@ def process_prefs_files(host: str, list_paths: list) -> bool:
     # обработать варианты когда лежит в старой ~/.thunderbird и новой папке ~/.config/thunderbird
     # thunderbird должен быть закрыт "pgrep thunderbird"
     # резервная копия файла "cp -p prefs.js prefs.js.mznso"
+    # редактирование файла
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
     for file in list_paths:
-        if thunderbird_close(host) and thunderbird_file_copy() and thunderbird_file_edit():
-            # print(host, file)
-            return True
-        else:
-            return False
+        print(host, file)
+        thunderbird_close(host)
+        thunderbird_file_copy(host, file)
+        thunderbird_file_edit(host, file)
     else:
         return False
 
@@ -208,7 +229,7 @@ def main():
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
     for host, output in results:
-        # print(host, output)
+        print(host, output)
         process_prefs_files(host, output)
         # if output:
         #     proc_res = process_prefs_files(host, output)
