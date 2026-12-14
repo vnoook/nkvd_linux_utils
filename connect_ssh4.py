@@ -168,12 +168,16 @@ def thunderbird_close(host_name: str) -> bool:
     try:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
-            # rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
-            rez = conn.sudo('true', warn=True, hide=True)
-            if rez.ok:
-                return True
+            rez = conn.sudo('pgrep -c thunderbird', warn=True, hide=True)
+            if int(lus.del_simbols(rez.stdout)) > 0:
+                # rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
+                rez = conn.sudo('true', warn=True, hide=True)
+                if rez.return_code in (0, 1):
+                    return True
+                else:
+                    print(f"{RED}На компьютере {host_name} закрыть все приложения thunderbird не удалось{NC}")
+                    return False
             else:
-                print(f"{RED}На компьютере {host_name} закрыть все приложения thunderbird не удалось{NC}")
                 return False
     except Exception as err_:
         print(f"{RED}На компьютере {host_name} ошибка {err_}{NC}")
