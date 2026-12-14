@@ -169,8 +169,9 @@ def thunderbird_close(host_name: str) -> bool:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
             # rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
-            if rez.ok:
-                return True
+            return True
+            # if rez.ok:
+            #     return True
             # else:
             #     print(f"{RED}На компьютере {host_name}"
             #           f" закрыть все приложения thunderbird не удалось{NC}")
@@ -180,16 +181,16 @@ def thunderbird_close(host_name: str) -> bool:
 
 
 # функция создания копии конфигурационного файла
-def thunderbird_file_copy(host_name: str, config_file: str) -> bool:
+def thunderbird_cfg_copy(host_name: str, config_file: str) -> bool:
     try:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
-            rez = conn.sudo(f'cp -p {config_file} {config_file}.mznso', warn=True, hide=True)
+            rez = conn.sudo(f'cp -p {shlex.quote(config_file)} {shlex.quote(config_file)}.mznso', warn=True, hide=True)
             if rez.ok:
                 return True
             else:
-                print(f"{RED}На компьютере {host_name}"
-                      f" сделать копию конфигурационного файла {config_file} не удалось{NC}")
+                print(f"    {RED}На компьютере {host_name}"
+                      f" сделать копию конфигурационного файла {shlex.quote(config_file)} не удалось{NC}")
                 return False
     except Exception:
         return False
@@ -206,7 +207,8 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
                 all_str_cfg_file = rez1.stdout.splitlines()
                 for str_cfg_file in all_str_cfg_file:
                     if "192.168.10.254" in str_cfg_file:
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
+                        pass
 
                 # chown --reference="/path/to/prefs.js.bak" "/path/to/prefs.js"
                 # rez2 = conn.sudo(f'chown --reference="{config_file}.mznso" "{config_file}"]', hide=True)
@@ -230,9 +232,12 @@ def process_prefs_files(host: str, list_paths: list) -> bool:
     for file in list_paths:
         print("*"*55)
         print(host, file)
-        thunderbird_close(host)
-        thunderbird_file_copy(host, file)
-        thunderbird_file_edit(host, file)
+        if thunderbird_close(host):
+            print(f"    программа закрыта")
+            if thunderbird_cfg_copy(host, file):
+                print(f"    конфигурация скопирована")
+                if thunderbird_file_edit(host, file):
+                    print(f"    конфигурация поредактирована")
     else:
         return False
 
