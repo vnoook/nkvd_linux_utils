@@ -169,14 +169,14 @@ def thunderbird_close(host_name: str) -> bool:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
             # rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
-            return True
-            # if rez.ok:
-            #     return True
-            # else:
-            #     print(f"{RED}На компьютере {host_name}"
-            #           f" закрыть все приложения thunderbird не удалось{NC}")
-            #     return False
-    except Exception:
+            rez = conn.sudo('true', warn=True, hide=True)
+            if rez.ok:
+                return True
+            else:
+                print(f"{RED}На компьютере {host_name} закрыть все приложения thunderbird не удалось{NC}")
+                return False
+    except Exception as err_:
+        print(f"{RED}На компьютере {host_name} ошибка {err_}{NC}")
         return False
 
 
@@ -224,22 +224,21 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
 # функция обработки нужных найденых файлов prefs.js на компьютере
 def process_prefs_files(host: str, list_paths: list) -> bool:
     # TODO
-    # обработать варианты когда лежит в старой ~/.thunderbird и новой папке ~/.config/thunderbird
-    # thunderbird должен быть закрыт "pgrep thunderbird"
-    # резервная копия файла "cp -p prefs.js prefs.js.mznso"
     # редактирование файла
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
     for file in list_paths:
-        print("*"*55)
+        # print("-"*55)
         print(host, file)
         if thunderbird_close(host):
-            print(f"    программа закрыта")
+            # print(f"    программа закрыта")
             if thunderbird_cfg_copy(host, file):
-                print(f"    конфигурация скопирована")
+                # print(f"    конфигурация скопирована")
                 if thunderbird_file_edit(host, file):
-                    print(f"    конфигурация поредактирована")
-    else:
-        return False
+                    # print(f"    конфигурация поредактирована")
+                    ...
+    # else:
+    #     return False
+    return True
 
 
 def main():
@@ -251,16 +250,24 @@ def main():
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
     for host, output in results:
-        # print(host, output)
-        process_prefs_files(host, output)
-        # if output:
-        #     proc_res = process_prefs_files(host, output)
-        #     if proc_res:
-        #         print(host, lus.get_host_ip(host), proc_res, sep=",")
-        #     else:
-        #         print(host, lus.get_host_ip(host), "\033[1;31mFalse1\033[0m", sep=",")
-        # else:
-        #     print(host, lus.get_host_ip(host), "\033[1;31mFalse2\033[0m", sep=",")
+        print("*"*100)
+        print(host, output)
+        # process_prefs_files(host, output)
+        if output:
+            # print(host, output)
+            proc_res = process_prefs_files(host, output)
+            if proc_res:
+                # print(','.join((host, lus.get_host_ip(host), str(proc_res))))
+                comp_dict[host] = ','.join((host, lus.get_host_ip(host), str(proc_res)))
+            else:
+                # print(host, lus.get_host_ip(host), "\033[1;31mFalse1\033[0m", sep=",")
+                comp_dict[host] = ','.join((host, lus.get_host_ip(host), "\033[1;31mFalse1\033[0m"))
+        else:
+            # print(host, lus.get_host_ip(host), "\033[1;31mFalse2\033[0m", sep=",")
+            comp_dict[host] = ','.join((host, lus.get_host_ip(host), "\033[1;31mFalse2\033[0m"))
+    print("**"*100)
+    for host in comp_dict:
+        print(comp_dict[host])
 
 
 if __name__ == "__main__":
