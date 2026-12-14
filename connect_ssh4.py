@@ -232,7 +232,7 @@ def process_prefs_files(host: str, list_paths: list) -> bool:
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
     for file in list_paths:
         # print("-"*55)
-        print(host, file)
+        # print(host, file)
         if thunderbird_close(host):
             # print(f"    программа закрыта")
             if thunderbird_cfg_copy(host, file):
@@ -254,8 +254,8 @@ def main():
     print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
 
     for host, output in results:
-        print("*"*100)
-        print(host, output)
+        # print("*"*100)
+        # print(host, output)
         # process_prefs_files(host, output)
         if output:
             # print(host, output)
