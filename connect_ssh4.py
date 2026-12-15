@@ -225,7 +225,7 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
                     substrings_port_pop = ['user_pref("mail.server.server', '.port', '1110']
                     if all(sub in str_cfg_file for sub in substrings_port_pop):
                         # print(str_cfg_file)
-                        str_cfg_file = str_cfg_file.replace('1110', '995')
+                        str_cfg_file = str_cfg_file.replace(', 1110);', ', 995);')
                         # print(str_cfg_file)
 
                     # меняю socketType
@@ -233,7 +233,7 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
                     substrings_sockettype = ['mail.server.server', '.socketType', '0']
                     if all(sub in str_cfg_file for sub in substrings_sockettype):
                         # print(str_cfg_file)
-                        str_cfg_file = str_cfg_file.replace('0', '3')
+                        str_cfg_file = str_cfg_file.replace(', 0);', ', 3);')
                         # print(str_cfg_file)
 
                     # меняю hostname smtp
@@ -249,7 +249,7 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
                     substrings_port_smtp = ['user_pref("mail.smtpserver.smtp', '.port', '1025']
                     if all(sub in str_cfg_file for sub in substrings_port_smtp):
                         # print(str_cfg_file)
-                        str_cfg_file = str_cfg_file.replace('1025', '465')
+                        str_cfg_file = str_cfg_file.replace(', 1025);', ', 465);')
                         # print(str_cfg_file)
 
                     # меняю try_ssl
@@ -257,7 +257,7 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
                     substrings_try_ssl = ['user_pref("mail.smtpserver.smtp', '.try_ssl', '0']
                     if all(sub in str_cfg_file for sub in substrings_try_ssl):
                         # print(str_cfg_file)
-                        str_cfg_file = str_cfg_file.replace('0', '3')
+                        str_cfg_file = str_cfg_file.replace(', 0);', ', 3);')
                         # print(str_cfg_file)
 
                     all_str_cfg_file_new.append(str_cfg_file)
