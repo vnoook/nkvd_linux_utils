@@ -172,8 +172,8 @@ def thunderbird_close(host_name: str) -> bool:
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
             rez = conn.sudo('pgrep -c thunderbird', warn=True, hide=True)
             if int(lus.del_simbols(rez.stdout)) >= 0:
-                rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
-                # rez = conn.sudo('true', warn=True, hide=True)
+                # rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
+                rez = conn.sudo('true', warn=True, hide=True)
                 if rez.return_code in (0, 1):
                     return True
                 else:
@@ -268,22 +268,31 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
 
                 # Задаем путь для временного файла на удаленном ПК
                 tmp_remote_path = f"/tmp/prefs_{uuid.uuid4().hex}.js"
-
-                print(f'cp "{shlex.quote(tmp_remote_path)}" "{config_file}" && '
-                      f'chown --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
-                      f'chmod --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
-                      f'rm -f "{shlex.quote(tmp_remote_path)}"')
-
                 # Передаем текст (через io.StringIO) во временный файл на удаленный ПК
-                conn.put(io.StringIO(new_config_file), remote=tmp_remote_path)
-                # 4. Переносим содержимое в рабочий файл (config_file) и удаляем временный
-                # conn.sudo(f'cat "{tmp_remote_path}" > "{config_file}" && rm -f "{tmp_remote_path}"', hide=True)
-                cmd = (f'cp "{shlex.quote(tmp_remote_path)}" "{config_file}" && '
-                       f'chown --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
-                       f'chmod --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
-                       f'rm -f "{shlex.quote(tmp_remote_path)}"')
-                # conn.sudo(cmd, hide=True)
-                rez = conn.sudo(cmd, warn=True)
+                conn.put(io.BytesIO(new_config_file.encode('utf-8')), remote=tmp_remote_path)
+
+                # Переносим содержимое в рабочий файл (config_file) и удаляем временный
+                # cmd = f'cp "{shlex.quote(tmp_remote_path)}" "{shlex.quote(config_file)}" && '
+                #        f'chown --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
+                #        f'chmod --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
+                #        f'rm -f "{shlex.quote(tmp_remote_path)}"'
+
+
+
+
+
+
+
+                rez = conn.sudo(f'cp "{tmp_remote_path}" "{config_file}"')
+                if not rez.ok:
+                    print("Ошибка:", rez.stderr)
+                rez = conn.sudo(f'chown --reference="{config_file}.mznso" "{config_file}"')
+                if not rez.ok:
+                    print("Ошибка:", rez.stderr)
+                rez = conn.sudo(f'chmod --reference="{config_file}.mznso" "{config_file}"')
+                if not rez.ok:
+                    print("Ошибка:", rez.stderr)
+                rez = conn.sudo(f'rm -f "{tmp_remote_path}"')
                 if not rez.ok:
                     print("Ошибка:", rez.stderr)
 
@@ -362,4 +371,7 @@ if __name__ == "__main__":
 #                                             lu_conf.thunderbird_profile,
 #                                             lu_conf.thunderbird_file)))
 #     return thunderbird_path
+# ******************************************************************************
+# print(f'cp "{tmp_remote_path}" "{config_file}"')
+# print(f'cp {shlex.quote(tmp_remote_path)} {shlex.quote(config_file)}')
 # ******************************************************************************
