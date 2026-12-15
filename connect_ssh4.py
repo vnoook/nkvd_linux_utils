@@ -71,13 +71,13 @@ def get_folders_from_host(host_name) -> tuple:
 
 # функция сборки полного пути папки thunderbird (СТАРАЯ ПАПКА) из имени пользователя
 def get_thunderbird_dir_path(user: str) -> str:
-    thunderbird_path = shlex.quote("".join((lu_conf.users_dir, "/", user, lu_conf.thunderbird_dir)))
+    thunderbird_path = "".join((lu_conf.users_dir, "/", user, lu_conf.thunderbird_dir))
     return thunderbird_path
 
 
 # функция сборки полного пути папки thunderbird (НОВАЯ ПАПКА) из имени пользователя
 def get_thunderbird_new_dir_path(user: str) -> str:
-    thunderbird_path_new = shlex.quote("".join((lu_conf.users_dir, "/", user, lu_conf.thunderbird_dir_new)))
+    thunderbird_path_new = "".join((lu_conf.users_dir, "/", user, lu_conf.thunderbird_dir_new))
     return thunderbird_path_new
 
 
@@ -275,10 +275,13 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
                 rez = conn.sudo(f'cp {shlex.quote(tmp_remote_path)} {shlex.quote(config_file)}')
                 if not rez.ok:
                     print("Ошибка:", rez.stderr)
-                rez = conn.sudo(f'chown --reference="{config_file}.mznso" {shlex.quote(config_file)}')
+                # rez = conn.sudo(f'chown --reference="{config_file}.mznso" {shlex.quote(config_file)}')
+                rez = conn.sudo(f'chown --reference={shlex.quote(f"{config_file}.mznso")} {shlex.quote(config_file)}')
+
                 if not rez.ok:
                     print("Ошибка:", rez.stderr)
-                rez = conn.sudo(f'chmod --reference="{config_file}.mznso" {shlex.quote(config_file)}')
+                # rez = conn.sudo(f'chmod --reference="{config_file}.mznso" {shlex.quote(config_file)}')
+                rez = conn.sudo(f'chmod --reference={shlex.quote(f"{config_file}.mznso")} {shlex.quote(config_file)}')
                 if not rez.ok:
                     print("Ошибка:", rez.stderr)
                 rez = conn.sudo(f'rm -f {shlex.quote(tmp_remote_path)}')
