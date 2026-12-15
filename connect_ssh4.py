@@ -88,7 +88,6 @@ def file_exists(host_name: str, file_path: str) -> int:
                              connect_kwargs={"password": lu_conf.secret}, config=config)
     try:
         command = f"test -f {shlex.quote(file_path)}"
-        # command = f"test -d {shlex.quote(file_path)}"
         rez = conn.sudo(command, warn=True, hide=True)
         is_no_file_exists = rez.return_code
     except Exception as _err:
@@ -207,7 +206,7 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
     try:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
-            rez = conn.sudo(f'cat "{config_file}"', hide=True)
+            rez = conn.sudo(f'cat {shlex.quote(config_file)}', hide=True)
             if rez.ok:
                 all_str_cfg_file = rez.stdout.splitlines()
                 all_str_cfg_file_new = []
@@ -268,37 +267,24 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
 
                 # Задаем путь для временного файла на удаленном ПК
                 tmp_remote_path = f"/tmp/prefs_{uuid.uuid4().hex}.js"
+
                 # Передаем текст (через io.StringIO) во временный файл на удаленный ПК
                 conn.put(io.BytesIO(new_config_file.encode('utf-8')), remote=tmp_remote_path)
 
-                # Переносим содержимое в рабочий файл (config_file) и удаляем временный
-                # cmd = f'cp "{shlex.quote(tmp_remote_path)}" "{shlex.quote(config_file)}" && '
-                #        f'chown --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
-                #        f'chmod --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
-                #        f'rm -f "{shlex.quote(tmp_remote_path)}"'
-
-
-
-
-
-
-
-                rez = conn.sudo(f'cp "{tmp_remote_path}" "{config_file}"')
+                # Переносим содержимое в рабочий файл (config_file), правим доступы и удаляем временный
+                rez = conn.sudo(f'cp {shlex.quote(tmp_remote_path)} {shlex.quote(config_file)}')
                 if not rez.ok:
                     print("Ошибка:", rez.stderr)
-                rez = conn.sudo(f'chown --reference="{config_file}.mznso" "{config_file}"')
+                rez = conn.sudo(f'chown --reference="{config_file}.mznso" {shlex.quote(config_file)}')
                 if not rez.ok:
                     print("Ошибка:", rez.stderr)
-                rez = conn.sudo(f'chmod --reference="{config_file}.mznso" "{config_file}"')
+                rez = conn.sudo(f'chmod --reference="{config_file}.mznso" {shlex.quote(config_file)}')
                 if not rez.ok:
                     print("Ошибка:", rez.stderr)
-                rez = conn.sudo(f'rm -f "{tmp_remote_path}"')
+                rez = conn.sudo(f'rm -f {shlex.quote(tmp_remote_path)}')
                 if not rez.ok:
                     print("Ошибка:", rez.stderr)
 
-                # chown --reference="/path/to/prefs.js.bak" "/path/to/prefs.js"
-                # rez2 = conn.sudo(f'chown --reference="{config_file}.mznso" "{config_file}"]', hide=True)
-                # print(rez2.ok)
                 return True
             else:
                 print(f"    {RED} файл {config_file} не удалось прочесть{NC}")
@@ -310,8 +296,8 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
 # функция обработки нужных найденых файлов prefs.js на компьютере
 def process_prefs_files(host: str, list_paths: list) -> bool:
     for file in list_paths:
-        print("-"*55)
-        print(host, file)
+        # print("-"*55)
+        # print(host, file)
         if thunderbird_close(host):
             # print(f"    программа закрыта", end="")
             # print(f".", end="")
@@ -321,8 +307,6 @@ def process_prefs_files(host: str, list_paths: list) -> bool:
                 thunderbird_file_edit(host, file)
                 # print(f"    конфигурация поредактирована")
                 # print(f".")
-    # else:
-    #     return False
     return True
 
 
