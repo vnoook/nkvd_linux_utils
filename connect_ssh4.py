@@ -169,9 +169,9 @@ def thunderbird_close(host_name: str) -> bool:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
             rez = conn.sudo('pgrep -c thunderbird', warn=True, hide=True)
-            if int(lus.del_simbols(rez.stdout)) > 0:
-                # rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
-                rez = conn.sudo('true', warn=True, hide=True)
+            if int(lus.del_simbols(rez.stdout)) >= 0:
+                rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
+                # rez = conn.sudo('true', warn=True, hide=True)
                 if rez.return_code in (0, 1):
                     return True
                 else:
@@ -210,9 +210,34 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
                 # print(rez1.ok)
                 all_str_cfg_file = rez1.stdout.splitlines()
                 for str_cfg_file in all_str_cfg_file:
-                    if "192.168.10.254" in str_cfg_file:
-                        # print(str_cfg_file)
-                        pass
+                    # меняю сервер pop
+                    # user_pref("mail.server.server2.hostname", "192.168.10.254");
+                    substrings_server_pop = ['user_pref("mail.server.server', '.hostname', '192.168.10.254']
+                    if all(sub in str_cfg_file for sub in substrings_server_pop):
+                        print(str_cfg_file)
+                        str_cfg_file = str_cfg_file.replace('192.168.10.254', 'pop.yandex.ru')
+                        print(str_cfg_file)
+                    # меняю порт pop
+                    # user_pref("mail.server.server2.port", 1110);
+                    substrings_port_pop = ['user_pref("mail.server.server', '.port', '1110']
+                    if all(sub in str_cfg_file for sub in substrings_port_pop):
+                        print(str_cfg_file)
+                        str_cfg_file = str_cfg_file.replace('1110', '995')
+                        print(str_cfg_file)
+                    # меняю сервер smtp
+                    # user_pref("mail.smtpserver.smtp1.hostname", "192.168.10.254");
+                    substrings_server_smtp = ['user_pref("mail.smtpserver.smtp', '.hostname', '192.168.10.254']
+                    if all(sub in str_cfg_file for sub in substrings_server_smtp):
+                        print(str_cfg_file)
+                        str_cfg_file = str_cfg_file.replace('192.168.10.254', 'smtp.yandex.ru')
+                        print(str_cfg_file)
+                    # меняю порт smtp
+                    # user_pref("mail.smtpserver.smtp1.port", 1025);
+                    substrings_port_smtp = ['user_pref("mail.smtpserver.smtp', '.port', '1025']
+                    if all(sub in str_cfg_file for sub in substrings_port_smtp):
+                        print(str_cfg_file)
+                        str_cfg_file = str_cfg_file.replace('1025', '465')
+                        print(str_cfg_file)
 
                 # chown --reference="/path/to/prefs.js.bak" "/path/to/prefs.js"
                 # rez2 = conn.sudo(f'chown --reference="{config_file}.mznso" "{config_file}"]', hide=True)
@@ -231,15 +256,17 @@ def process_prefs_files(host: str, list_paths: list) -> bool:
     # редактирование файла
     # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
     for file in list_paths:
-        # print("-"*55)
-        # print(host, file)
+        print("-"*55)
+        print(host, file)
         if thunderbird_close(host):
-            # print(f"    программа закрыта")
+            # print(f"    программа закрыта", end="")
+            # print(f".", end="")
             if thunderbird_cfg_copy(host, file):
-                # print(f"    конфигурация скопирована")
-                if thunderbird_file_edit(host, file):
-                    # print(f"    конфигурация поредактирована")
-                    ...
+                # print(f"    конфигурация скопирована", end="")
+                # print(f".", end="")
+                thunderbird_file_edit(host, file)
+                # print(f"    конфигурация поредактирована")
+                # print(f".")
     # else:
     #     return False
     return True
