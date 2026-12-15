@@ -207,9 +207,9 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
     try:
         with fabric.Connection(host=host_name, user=lu_conf.user,
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
-            rez1 = conn.sudo(f'cat "{config_file}"', hide=True)
-            if rez1.ok:
-                all_str_cfg_file = rez1.stdout.splitlines()
+            rez = conn.sudo(f'cat "{config_file}"', hide=True)
+            if rez.ok:
+                all_str_cfg_file = rez.stdout.splitlines()
                 all_str_cfg_file_new = []
 
                 for str_cfg_file in all_str_cfg_file:
@@ -217,61 +217,76 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
                     # user_pref("mail.server.server2.hostname", "192.168.10.254");
                     substrings_hostname_pop = ['user_pref("mail.server.server', '.hostname', '192.168.10.254']
                     if all(sub in str_cfg_file for sub in substrings_hostname_pop):
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
                         str_cfg_file = str_cfg_file.replace('192.168.10.254', 'pop.yandex.ru')
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
 
                     # меняю port pop
                     # user_pref("mail.server.server2.port", 1110);
                     substrings_port_pop = ['user_pref("mail.server.server', '.port', '1110']
                     if all(sub in str_cfg_file for sub in substrings_port_pop):
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
                         str_cfg_file = str_cfg_file.replace('1110', '995')
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
 
                     # меняю socketType
                     # user_pref("mail.server.server1.socketType", 0)
                     substrings_sockettype = ['mail.server.server', '.socketType', '0']
                     if all(sub in str_cfg_file for sub in substrings_sockettype):
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
                         str_cfg_file = str_cfg_file.replace('0', '3')
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
 
                     # меняю hostname smtp
                     # user_pref("mail.smtpserver.smtp1.hostname", "192.168.10.254");
                     substrings_hostname_smtp = ['user_pref("mail.smtpserver.smtp', '.hostname', '192.168.10.254']
                     if all(sub in str_cfg_file for sub in substrings_hostname_smtp):
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
                         str_cfg_file = str_cfg_file.replace('192.168.10.254', 'smtp.yandex.ru')
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
 
                     # меняю port smtp
                     # user_pref("mail.smtpserver.smtp1.port", 1025);
                     substrings_port_smtp = ['user_pref("mail.smtpserver.smtp', '.port', '1025']
                     if all(sub in str_cfg_file for sub in substrings_port_smtp):
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
                         str_cfg_file = str_cfg_file.replace('1025', '465')
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
 
                     # меняю try_ssl
                     # user_pref("mail.smtpserver.smtp1.try_ssl", 0)
                     substrings_try_ssl = ['user_pref("mail.smtpserver.smtp', '.try_ssl', '0']
                     if all(sub in str_cfg_file for sub in substrings_try_ssl):
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
                         str_cfg_file = str_cfg_file.replace('0', '3')
-                        print(str_cfg_file)
+                        # print(str_cfg_file)
 
                     all_str_cfg_file_new.append(str_cfg_file)
 
                 # Собираем текст нового файла в переменную
                 new_config_file = "\n".join(all_str_cfg_file_new) + "\n"
+
                 # Задаем путь для временного файла на удаленном ПК
                 tmp_remote_path = f"/tmp/prefs_{uuid.uuid4().hex}.js"
+
+                print(f'cp "{shlex.quote(tmp_remote_path)}" "{config_file}" && '
+                      f'chown --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
+                      f'chmod --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
+                      f'rm -f "{shlex.quote(tmp_remote_path)}"')
+
                 # Передаем текст (через io.StringIO) во временный файл на удаленный ПК
                 conn.put(io.StringIO(new_config_file), remote=tmp_remote_path)
                 # 4. Переносим содержимое в рабочий файл (config_file) и удаляем временный
-                conn.sudo(f'cat "{tmp_remote_path}" > "{config_file}" && rm -f "{tmp_remote_path}"', hide=True)
-                #
+                # conn.sudo(f'cat "{tmp_remote_path}" > "{config_file}" && rm -f "{tmp_remote_path}"', hide=True)
+                cmd = (f'cp "{shlex.quote(tmp_remote_path)}" "{config_file}" && '
+                       f'chown --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
+                       f'chmod --reference="{shlex.quote(config_file)}.mznso" "{shlex.quote(config_file)}" && '
+                       f'rm -f "{shlex.quote(tmp_remote_path)}"')
+                # conn.sudo(cmd, hide=True)
+                rez = conn.sudo(cmd, warn=True)
+                if not rez.ok:
+                    print("Ошибка:", rez.stderr)
+
                 # chown --reference="/path/to/prefs.js.bak" "/path/to/prefs.js"
                 # rez2 = conn.sudo(f'chown --reference="{config_file}.mznso" "{config_file}"]', hide=True)
                 # print(rez2.ok)
@@ -285,9 +300,6 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
 
 # функция обработки нужных найденых файлов prefs.js на компьютере
 def process_prefs_files(host: str, list_paths: list) -> bool:
-    # TODO
-    # редактирование файла
-    # сохранение прав владельца (критично при работе через sudo) "chown --reference=prefs.js.mznso prefs.js"
     for file in list_paths:
         print("-"*55)
         print(host, file)
