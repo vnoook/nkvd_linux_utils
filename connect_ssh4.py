@@ -171,8 +171,8 @@ def thunderbird_close(host_name: str) -> bool:
                                connect_kwargs={"password": lu_conf.secret}, config=config) as conn:
             rez = conn.sudo('pgrep -c thunderbird', warn=True, hide=True)
             if int(lus.del_simbols(rez.stdout)) >= 0:
-                # rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
-                rez = conn.sudo('true', warn=True, hide=True)
+                rez = conn.sudo('pkill -9 thunderbird', warn=True, hide=True)
+                # rez = conn.sudo('true', warn=True, hide=True)
                 if rez.return_code in (0, 1):
                     return True
                 else:
