@@ -8,7 +8,7 @@ import paramiko
 import linux_utils as lus
 import concurrent.futures
 
-# Настройки подключения
+# настройки подключения
 SSH_USER = lu_conf.user
 SSH_PASSWORD = lu_conf.secret
 TARGET_DIR = lu_conf.users_dir
@@ -48,7 +48,7 @@ def get_folders_from_host(host_name) -> tuple:
             password=SSH_PASSWORD,
             timeout=time_out
         )
-        # Команда выводит только имена папок (тип d) в указанной директории
+        # команда выводит только имена папок (тип d) в указанной директории
         # -maxdepth 1 и -mindepth 1 исключают саму папку и вложенные подпапки
         command = f"find {TARGET_DIR} -mindepth 1 -maxdepth 1 -type d -printf '%f\\n'"
         stdin, stdout, stderr = client.exec_command(command)
@@ -59,7 +59,7 @@ def get_folders_from_host(host_name) -> tuple:
         if errors:
             return host_name, ""
 
-        # Фильтруем пустые строки, если папок нет
+        # фильтрую пустые строки, если папок нет
         folders = [f for f in folders if f]
         return host_name, folders if folders else ""
 
@@ -143,7 +143,7 @@ def get_paths_for_search(host_name: str) -> str:
     return ' '.join(list_of_paths)
 
 
-# поиск всех файлов "prefs.js" на компьютере
+# поиск всех файлов prefs.js на компьютере
 def search_all_thunderbird_prefs(host_name: str) -> tuple[str, list[str]]:
     try:
         conn = fabric.Connection(host=host_name, user=lu_conf.user,
@@ -262,13 +262,13 @@ def thunderbird_file_edit(host_name: str, config_file: str) -> bool:
 
                     all_str_cfg_file_new.append(str_cfg_file)
 
-                # Собираем текст нового файла в переменную
+                # собираю текст нового файла в переменную
                 new_config_file = "\n".join(all_str_cfg_file_new) + "\n"
 
-                # Задаем путь для временного файла на удаленном ПК
+                # задаю путь для временного файла на удаленном ПК
                 tmp_remote_path = f"/tmp/prefs_{uuid.uuid4().hex}.js"
 
-                # Передаем текст (через io.StringIO) во временный файл на удаленный ПК
+                # передаю текст (через io.StringIO) во временный файл на удаленный ПК
                 conn.put(io.BytesIO(new_config_file.encode('utf-8')), remote=tmp_remote_path)
 
                 # Переносим содержимое в рабочий файл (config_file), правим доступы и удаляем временный
@@ -314,7 +314,7 @@ def process_prefs_files(host: str, list_paths: list) -> bool:
 
 
 def main():
-    # Запуск опроса в несколько потоков для скорости
+    # запуск опроса в несколько потоков для скорости
     print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
         # получение списка всех компов
