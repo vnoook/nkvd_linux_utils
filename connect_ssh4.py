@@ -91,7 +91,7 @@ def file_exists(host_name: str, file_path: str) -> int:
         rez = conn.sudo(command, warn=True, hide=True)
         is_no_file_exists = rez.return_code
     except Exception as _err:
-        # print("\033[1;32m" + f'{host_name}, ошибка {_err}' + "\033[0m")
+        # print(f"{RED}{host_name},{_err}{NC}")
         return -1
     finally:
         conn.close()
@@ -194,8 +194,7 @@ def thunderbird_cfg_copy(host_name: str, config_file: str) -> bool:
             if rez.ok:
                 return True
             else:
-                print(f"    {RED}На компьютере {host_name}"
-                      f" сделать копию конфигурационного файла {shlex.quote(config_file)} не удалось{NC}")
+                print(f"    {RED}На {host_name} сделать копию файла {shlex.quote(config_file)} не удалось{NC}")
                 return False
     except Exception:
         return False
@@ -315,11 +314,11 @@ def process_prefs_files(host: str, list_paths: list) -> bool:
 
 def main():
     # запуск опроса в несколько потоков для скорости
-    print("\033[1;32m" + "Начинаю сбор данных с компьютеров ..." + "\033[0m")
+    print(f"{GREEN}Начинаю сбор данных с компьютеров ...{NC}")
     with concurrent.futures.ThreadPoolExecutor(max_workers=50) as executor:
         # получение списка всех компов
         results = executor.map(search_all_thunderbird_prefs, comp_list)
-    print("\033[1;32m" + "Сбор данных закончен, начинаю обработку ..." + "\033[0m")
+    print(f"{GREEN}Сбор данных закончен, начинаю обработку ...{NC}")
 
     for host, output in results:
         # print("*"*100)
@@ -330,13 +329,13 @@ def main():
             proc_res = process_prefs_files(host, output)
             if proc_res:
                 # print(','.join((host, lus.get_host_ip(host), str(proc_res))))
-                comp_dict[host] = ','.join((host, lus.get_host_ip(host), str(proc_res)))
+                comp_dict[host] = ','.join((host, lus.get_host_ip(host), f"{GREEN}True{NC}"))
             else:
-                # print(host, lus.get_host_ip(host), "\033[1;31mFalse1\033[0m", sep=",")
-                comp_dict[host] = ','.join((host, lus.get_host_ip(host), "\033[1;31mFalse1\033[0m"))
+                # print(host, lus.get_host_ip(host), f"{RED}False1{NC}", sep=",")
+                comp_dict[host] = ','.join((host, lus.get_host_ip(host), f"{RED}False1{NC}"))
         else:
-            # print(host, lus.get_host_ip(host), "\033[1;31mFalse2\033[0m", sep=",")
-            comp_dict[host] = ','.join((host, lus.get_host_ip(host), "\033[1;31mFalse2\033[0m"))
+            # print(host, lus.get_host_ip(host), f"{RED}False2{NC}", sep=",")
+            comp_dict[host] = ','.join((host, lus.get_host_ip(host), f"{RED}False2{NC}"))
     print("**"*100)
     for host in comp_dict:
         print(comp_dict[host])
