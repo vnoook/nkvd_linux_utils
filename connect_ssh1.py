@@ -16,7 +16,8 @@ def updater(comp: str) -> bool:
         utf8en_env = {'LANG': 'en_US.UTF-8', 'LC_ALL': 'en_US.UTF-8'}
         config = fabric.Config(overrides={'sudo': {'password': lu_conf.secret, 'env': utf8en_env},
                                           'run': {'env': utf8en_env}, 'timeouts': {'connect': 15}})
-        # conn = fabric.Connection(host=comp, user=lu_conf.user, connect_kwargs={"password": lu_conf.secret}, config=config)
+        # conn = fabric.Connection(host=comp, user=lu_conf.user,
+        #                          connect_kwargs={"password": lu_conf.secret}, config=config)
         with fabric.Connection(host=comp, user=lu_conf.user, connect_kwargs={"password": lu_conf.secret,
                                                                              "banner_timeout": 30,
                                                                              "auth_timeout": 30},
@@ -39,7 +40,8 @@ def updater(comp: str) -> bool:
                 # print(comp + ',' + lus.get_host_ip(comp) + ',' + lus.del_simbols(rez.stdout) + '\n', end='')
 
                 # проверка наличия службы DM
-                # rez = conn.sudo("systemctl list-unit-files DM.service --no-legend | grep -q DM.service && systemctl is-active DM.service", warn=True, hide=True)
+                # rez = conn.sudo("systemctl list-unit-files DM.service --no-legend | grep -q DM.service &&"
+                #                 " systemctl is-active DM.service", warn=True, hide=True)
                 # print(comp + ',' + lus.get_host_ip(comp) + ',' + lus.del_simbols(rez.stdout) + '\n', end='')
 
                 # запуск обновления политик
